@@ -1,0 +1,19 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Regenerated ML model binary (~22.6 MB; rebuilt automatically on startup)
+models/*.pkl
+
+# Local IDE / runtime hook artifacts
+.github/modernize/
+
+# Personal viva notes (kept local only)
+VIVA_QA_AND_DATASET_GUIDE.md
+
+# SQLite journals & OS files
+*.db-journal
+.DS_Store
+Thumbs.db

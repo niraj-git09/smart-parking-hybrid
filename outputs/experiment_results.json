@@ -1,0 +1,101 @@
+{
+  "table_1_forecasting": [
+    {
+      "method": "Persistence (last value)",
+      "mae": 3.94,
+      "rmse": 5.01,
+      "r2": 0.971
+    },
+    {
+      "method": "Moving average (2 lags)",
+      "mae": 5.2,
+      "rmse": 6.72,
+      "r2": 0.948
+    },
+    {
+      "method": "Historical hourly average",
+      "mae": 8.86,
+      "rmse": 12.2,
+      "r2": 0.829
+    },
+    {
+      "method": "Linear regression",
+      "mae": 2.8,
+      "rmse": 3.54,
+      "r2": 0.986
+    },
+    {
+      "method": "Random Forest, no lag inputs",
+      "mae": 3.72,
+      "rmse": 4.73,
+      "r2": 0.974
+    },
+    {
+      "method": "Random Forest, all inputs",
+      "mae": 2.36,
+      "rmse": 2.96,
+      "r2": 0.99
+    }
+  ],
+  "feature_importances_pct": {
+    "sin_hour": 1.09,
+    "cos_hour": 1.41,
+    "sin_dow": 0.17,
+    "cos_dow": 0.05,
+    "occ_lag_30m": 96.9,
+    "occ_lag_60m": 0.32,
+    "weather_code": 0.07
+  },
+  "table_2_allocation": [
+    {
+      "algorithm": "First free",
+      "avg_walking_distance_m": 21.2,
+      "section_imbalance": 8.22,
+      "special_users_suited_pct": 11.8,
+      "normal_in_special_pct": 23.2,
+      "unserved_requests": 0.0
+    },
+    {
+      "algorithm": "Greedy",
+      "avg_walking_distance_m": 20.1,
+      "section_imbalance": 7.3,
+      "special_users_suited_pct": 42.9,
+      "normal_in_special_pct": 23.3,
+      "unserved_requests": 46.7
+    },
+    {
+      "algorithm": "Multi-criteria",
+      "avg_walking_distance_m": 24.0,
+      "section_imbalance": 4.45,
+      "special_users_suited_pct": 88.0,
+      "normal_in_special_pct": 0.0,
+      "unserved_requests": 9.8
+    }
+  ],
+  "table_3_vision": {
+    "Background subtraction": {
+      "normal": 100.0,
+      "light_change": 73.1,
+      "light_and_shadow": 66.0
+    },
+    "Edge density (Canny)": {
+      "normal": 93.2,
+      "light_change": 92.8,
+      "light_and_shadow": 90.2
+    },
+    "Combined + brightness fix": {
+      "normal": 100.0,
+      "light_change": 100.0,
+      "light_and_shadow": 96.0
+    }
+  },
+  "table_4_realtime": {
+    "clients": 50,
+    "messages_received": 3050,
+    "msg_latency_mean_ms": 10.58,
+    "msg_latency_p95_ms": 19.61,
+    "msg_latency_max_ms": 24.17,
+    "status_req_mean_ms": 38.87,
+    "alloc_req_mean_ms": 39.84
+  }
+}

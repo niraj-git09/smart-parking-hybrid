@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Start Smart Parking Live Demo (Dashboard + API)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}\\run_demo.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Run Paper Experiments (Tables I-IV & Figures)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}\\run_experiments.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start Live Demo Server",
+      "type": "shell",
+      "command": "python run_demo.py",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Run Paper Experiments",
+      "type": "shell",
+      "command": "python run_experiments.py",
+      "group": "test"
+    },
+    {
+      "label": "Run Pytest Suite",
+      "type": "shell",
+      "command": "python -m pytest -v",
+      "group": "test"
+    }
+  ]
+}

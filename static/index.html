@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parking System — Live Prototype</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Smart Parking Prototype</h1>
+      <p class="subtitle">Camera Detection (OpenCV) &bull; Database (FastAPI + SQLite) &bull; Demand Forecast (Random Forest) &bull; Smart Allocation (WebSockets)</p>
+    </div>
+    <div class="status-pills">
+      <span id="ws-pill" class="pill pill-warn">Live Sync: Connecting…</span>
+      <span id="latency-pill" class="pill pill-neutral">Local Update: — ms</span>
+      <span id="vacant-pill" class="pill pill-green">Free Bays: — / 60</span>
+      <span id="forecast-pill" class="pill pill-blue">Next 30 min Forecast: —%</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="live">1. Live Lot &amp; Allocation</button>
+    <button class="tab-btn" data-tab="vision">2. Camera Detection (OpenCV)</button>
+    <button class="tab-btn" data-tab="forecast">3. Occupancy Forecast (ML)</button>
+    <button class="tab-btn" data-tab="events">4. Activity Log (SQLite)</button>
+    <button class="tab-btn" data-tab="kaggle">5. Kaggle Dataset Check</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: LIVE LOT & ALLOCATION -->
+    <section id="tab-live" class="tab-panel active">
+      <div class="info-strip">
+        <strong>How this works:</strong> Pick a vehicle type below to assign the best free bay using our scoring rule. Every change saves to SQLite and pushes live to all open browser tabs.
+      </div>
+
+      <div class="control-bar card">
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="allocateVehicle('normal')">Assign Normal Car</button>
+          <button class="btn btn-ev" onclick="allocateVehicle('ev')">Assign EV &#9889;</button>
+          <button class="btn btn-acc" onclick="allocateVehicle('accessible')">Assign Accessible &#9855;</button>
+        </div>
+        <div class="algo-select">
+          <label for="algorithm-select"><strong>Rule:</strong></label>
+          <select id="algorithm-select">
+            <option value="multi_criteria" selected>Smart Multi-Criteria (Proposed)</option>
+            <option value="greedy">Nearest to Exit Only (Greedy)</option>
+            <option value="first_free">Lowest Bay Number (First Free)</option>
+          </select>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-secondary" onclick="resetLot('sample_busy')">Fill Sample Traffic</button>
+          <button class="btn btn-ghost" onclick="resetLot('empty')">Clear All Bays</button>
+        </div>
+      </div>
+
+      <div id="allocation-banner" class="banner hidden"></div>
+
+      <div class="formula-box card">
+        <strong>Proposed Scoring Rule (Eq. 3):</strong>
+        <code>Score = -1.0 &times; Distance(m) + 40 &times; Section_Free_Ratio - 60 &times; Special_Bay_Penalty</code>
+        <span class="muted"> &mdash; Protects EV/Accessible bays from normal cars and spreads traffic evenly across Sections A, B, and C.</span>
+      </div>
+
+      <div class="sections-grid">
+        <div class="card section-card">
+          <div class="section-header">
+            <h2>Section A <span class="badge-near">Closest to Exit (8–22 m)</span></h2>
+            <span id="sec-A-count" class="sec-count">—</span>
+          </div>
+          <div id="grid-A" class="bay-grid"></div>
+        </div>
+
+        <div class="card section-card">
+          <div class="section-header">
+            <h2>Section B <span class="badge-mid">Middle (24–38 m)</span></h2>
+            <span id="sec-B-count" class="sec-count">—</span>
+          </div>
+          <div id="grid-B" class="bay-grid"></div>
+        </div>
+
+        <div class="card section-card">
+          <div class="section-header">
+            <h2>Section C <span class="badge-far">Farthest from Exit (40–54 m)</span></h2>
+            <span id="sec-C-count" class="sec-count">—</span>
+          </div>
+          <div id="grid-C" class="bay-grid"></div>
+        </div>
+      </div>
+
+      <div class="legend card">
+        <span><i class="dot dot-vacant"></i> <strong>Green:</strong> Free (click any bay to toggle)</span>
+        <span><i class="dot dot-occupied"></i> <strong>Red:</strong> Occupied</span>
+        <span><i class="dot dot-reserved"></i> <strong>Yellow:</strong> Reserved by system</span>
+        <span>&#9889; EV Charging (6 bays)</span>
+        <span>&#9855; Accessible (4 bays)</span>
+      </div>
+    </section>
+
+    <!-- TAB 2: VISION -->
+    <section id="tab-vision" class="tab-panel">
+      <div class="info-strip">
+        <strong>How this works:</strong> Simulates an overhead camera looking at 24 bays. Green box = free, Red box = car detected. Thresholds were tuned on these synthetic frames (not real CCTV).
+      </div>
+
+      <div class="card control-bar">
+        <div class="algo-select">
+          <label for="vision-cond"><strong>Lighting:</strong></label>
+          <select id="vision-cond">
+            <option value="normal">Normal Lighting</option>
+            <option value="light_change">Brightness Change (0.6x–1.4x)</option>
+            <option value="light_and_shadow" selected>Brightness Change + Cast Shadow</option>
+          </select>
+        </div>
+        <div class="algo-select">
+          <label for="vision-method"><strong>Method:</strong></label>
+          <select id="vision-method">
+            <option value="combined" selected>Combined + Brightness Fix (Proposed)</option>
+            <option value="bg_sub">Background Subtraction Only</option>
+            <option value="canny">Edge Detection (Canny) Only</option>
+          </select>
+        </div>
+        <label class="checkbox-label">
+          <input type="checkbox" id="vision-sync" checked />
+          Update Bays 1–24 on Tab 1 automatically
+        </label>
+        <button class="btn btn-primary" onclick="runVisionFrame()">Capture &amp; Detect Frame</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Simulated Overhead Camera (24 Bays)</h3>
+          <div id="vision-image-wrap" class="vision-wrap">
+            <p class="muted">Click <strong>Capture &amp; Detect Frame</strong> to test OpenCV detection.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Per-Bay Detection Breakdown</h3>
+          <div id="vision-stats" class="stats-box">No camera frame analyzed yet.</div>
+          <div class="table-scroll">
+            <table id="vision-det-table">
+              <thead>
+                <tr><th>Bay</th><th>Detected</th><th>Actual</th><th>Margin</th><th>BG Diff</th><th>Edge Ratio</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FORECAST & BENCHMARKS -->
+    <section id="tab-forecast" class="tab-panel">
+      <div class="info-strip">
+        <strong>How this works:</strong> Uses a Random Forest (100 decision trees, max depth 14) trained on 90 days of 30-minute synthetic data (3,454 train / 864 test rows) to predict parking occupancy 30 minutes ahead.
+      </div>
+
+      <div class="card control-bar">
+        <div class="algo-select">
+          <label for="forecast-weather"><strong>Weather Assumption:</strong></label>
+          <select id="forecast-weather" onchange="loadForecast()">
+            <option value="clear" selected>Clear</option>
+            <option value="overcast">Overcast</option>
+            <option value="rain">Rain</option>
+          </select>
+        </div>
+        <div id="forecast-live-summary" class="stats-inline">Loading forecast…</div>
+        <button class="btn btn-secondary" onclick="loadBenchmarks()">Run All Paper Benchmarks (Tables I–III)</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Last 48 Hours of Test Data: Actual vs. Predicted</h3>
+          <div id="chart-48h" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <h3>What Inputs Drive the Forecast? (Feature Importance)</h3>
+          <div id="importance-bars" class="importance-box"></div>
+        </div>
+      </div>
+
+      <div class="three-tables">
+        <div class="card">
+          <h3>Table I: Forecasting Comparison (Synthetic Data)</h3>
+          <table id="tbl-forecast">
+            <thead><tr><th>Model</th><th>MAE (pp)</th><th>RMSE (pp)</th><th>R&sup2;</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Table II: Allocation Comparison (20 Runs &times; 400 Cars)</h3>
+          <table id="tbl-allocation">
+            <thead><tr><th>Rule</th><th>Avg Walk</th><th>Balance</th><th>Special Match</th><th>Normal in Special</th><th>Unserved</th></tr></thead>
+            <tbody><tr><td colspan="6" class="muted">Click <strong>Run All Paper Benchmarks</strong> above</td></tr></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Table III: Simulated Camera Accuracy (%)</h3>
+          <table id="tbl-vision">
+            <thead><tr><th>Method</th><th>Normal</th><th>Light Shift</th><th>Light + Shadow</th></tr></thead>
+            <tbody><tr><td colspan="4" class="muted">Click <strong>Run All Paper Benchmarks</strong> above</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EVENTS -->
+    <section id="tab-events" class="tab-panel">
+      <div class="info-strip">
+        <strong>How this works:</strong> Every bay change (allocation, manual click, or camera sync) is saved in the SQLite <code>Event</code> table so real history can be used for future model training.
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <h3>Recent Database Events (<code>data/smart_parking.db</code>)</h3>
+          <button class="btn btn-secondary" onclick="loadEvents()">Refresh Log</button>
+        </div>
+        <div class="table-scroll">
+          <table id="tbl-events">
+            <thead>
+              <tr><th>Event #</th><th>Bay</th><th>Previous</th><th>New Status</th><th>Triggered By</th><th>Time (UTC)</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: EXTERNAL KAGGLE DATASET -->
+    <section id="tab-kaggle" class="tab-panel">
+      <div class="info-strip">
+        <strong>Why this tab is separate:</strong> We checked the Kaggle file <code>IIoT_Smart_Parking_Management.csv</code> (1,000 rows, 50 spots). Its timestamps are ~30.65 hours apart with random occupancy rates, so it cannot be used for 30-minute forecasting—instead, we test our Smart Allocation rule on its 50 spots here.
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Kaggle File Summary</h3>
+          <table id="tbl-kaggle-stats">
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Average Sensor Readings (Vacant vs. Occupied)</h3>
+          <table id="tbl-kaggle-sensors">
+            <thead><tr><th>Status</th><th>Proximity</th><th>Pressure</th><th>Ultrasonic</th><th>Temp (&deg;C)</th><th>Exit Dist (m)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="control-bar card">
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="allocateKaggle('normal')">Assign Normal Car</button>
+          <button class="btn btn-ev" onclick="allocateKaggle('ev')">Assign EV &#9889;</button>
+        </div>
+        <div class="algo-select">
+          <label for="kaggle-algo-select"><strong>Rule:</strong></label>
+          <select id="kaggle-algo-select">
+            <option value="multi_criteria" selected>Smart Multi-Criteria (Proposed)</option>
+            <option value="greedy">Nearest to Exit Only (Greedy)</option>
+            <option value="first_free">Lowest Spot ID (First Free)</option>
+          </select>
+        </div>
+        <button class="btn btn-ghost" onclick="resetKaggle()">Reset 50-Spot Snapshot</button>
+      </div>
+
+      <div id="kaggle-banner" class="banner hidden"></div>
+      <div id="kaggle-zones-container"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
