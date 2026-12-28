@@ -38,4 +38,3 @@ Working prototype for the IEEE paper:
 - `src/kaggle_analysis.py` — External Kaggle 50-spot snapshot analyzer & allocator.
 - `src/main.py` — Layer 2 & 4: FastAPI REST server + WebSocket live updates.
 - `static/` — Dashboard HTML, CSS, and JavaScript.
-- `VIVA_QA_AND_DATASET_GUIDE.md` — Short spoken answers for viva questions.

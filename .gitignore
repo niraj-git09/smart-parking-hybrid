@@ -10,9 +10,6 @@ models/*.pkl
 # Local IDE / runtime hook artifacts
 .github/modernize/
 
-# Personal viva notes (kept local only)
-VIVA_QA_AND_DATASET_GUIDE.md
-
 # SQLite journals & OS files
 *.db-journal
 .DS_Store
